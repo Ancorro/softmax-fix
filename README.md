@@ -140,6 +140,12 @@ Fixed CE keeps KL at exactly 0 and leaves the weights unchanged in every precisi
 These reproduce: the two bugs, the precision cliffs, the margin equilibrium at log(1/eps), the damage from slingshot spikes without weight decay, fp32 fixed CE matching fp64 standard CE on four tasks, and the distillation drift. The paper's Table 1 accuracies (at least 99% for fixed CE across 5 seeds) do not: with our choices for the architecture details the paper leaves out, 2-3 of 5 splits are still grokking at 10,000 epochs under every loss.
 
 
+## Sources and attribution
+
+- Paper: Jonathan T. Barron, Dan Gnanapragasam, and Michael Tschannen, "A Fix for Softmax and Cross-Entropy",
+  [arXiv:2610.31642](https://arxiv.org/abs/2610.31642) (v3, 2026).
+- Libraries: PyTorch (BSD-3-Clause), NumPy (BSD-3-Clause), Matplotlib (PSF-based), pytest (MIT).
+
 ## Plans
 
 See [ROADMAP.md](ROADMAP.md).
