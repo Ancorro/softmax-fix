@@ -88,6 +88,19 @@ def standard_soft_target_cross_entropy(z_s, z_t, reduction="mean"):
     return _reduce(loss, reduction)
 
 
+def jax_softmax(z):
+    """jax.nn.softmax: exp(shifted) / sum(exp(shifted)), every op in z's dtype."""
+    shifted = z - z.max(-1, keepdim=True).values.detach()
+    e = torch.exp(shifted)
+    return e / e.sum(-1, keepdim=True)
+
+
+def jax_soft_target_cross_entropy(z_s, z_t, reduction="mean"):
+    """Op-by-op JAX-style soft-target CE so bf16 runs match JAX on CUDA."""
+    loss = -(jax_softmax(z_t.detach()) * jax_log_softmax(z_s)).sum(-1)
+    return _reduce(loss, reduction)
+
+
 def zero_sum_cross_entropy(z, t, reduction="mean"):
     """Baseline (Liu et al., 2026): standard CE, then subtract the mean logit gradient."""
     if z.requires_grad:
@@ -122,6 +135,12 @@ HARD_LOSSES = {
     "torch": standard_cross_entropy,
     "zerosum": zero_sum_cross_entropy,
     "stablemax": stablemax_cross_entropy,
+}
+
+SOFT_LOSSES = {
+    "fixed": soft_target_cross_entropy,
+    "standard": jax_soft_target_cross_entropy,
+    "torch": standard_soft_target_cross_entropy,
 }
 
 

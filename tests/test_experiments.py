@@ -1,4 +1,5 @@
 """Short CPU versions of the experiments (each well under a minute)."""
+import pytest
 import torch
 
 from softmax_fix.distill import DistillConfig, MLP, run as run_distill
@@ -32,3 +33,9 @@ def test_standard_distillation_drifts_in_bf16():
     r, _ = run_distill(DistillConfig(p=11, hidden=32, dtype="bf16", loss="standard", steps=20, device="cpu",
                                      log_every=10), teacher=teacher)
     assert r["log"]["param_dist"][-1] > 0.0
+
+
+def test_distillation_invalid_loss_raises():
+    teacher = MLP(5, 8)
+    with pytest.raises(KeyError):
+        run_distill(DistillConfig(p=5, hidden=8, loss="invalid", steps=1, device="cpu"), teacher=teacher)

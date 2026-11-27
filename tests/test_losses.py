@@ -86,3 +86,31 @@ def test_zero_sum_gradient_sums_to_zero():
     z = torch.tensor([[30.0, 0.0, 0.0]], dtype=torch.float64)
     _, g = grad(L.zero_sum_cross_entropy, z, torch.tensor([0]))
     assert abs(g.sum().item()) < 1e-15
+
+
+def test_jax_soft_target_cross_entropy_parity_and_cancellation():
+    assert L.SOFT_LOSSES == {
+        "fixed": L.soft_target_cross_entropy,
+        "standard": L.jax_soft_target_cross_entropy,
+        "torch": L.standard_soft_target_cross_entropy,
+    }
+    torch.manual_seed(0)
+    for dt, tol in [(torch.float32, 1e-5), (torch.float64, 1e-12)]:
+        z_s0 = (torch.randn(16, 11) * 2).to(dt)
+        z_t0 = (torch.randn(16, 11) * 2).to(dt)
+        z_s = z_s0.clone().requires_grad_(True)
+        out = L.jax_soft_target_cross_entropy(z_s, z_t0, reduction="none")
+        (g,) = torch.autograd.grad(out.sum(), z_s)
+        z_s64 = z_s0.double().requires_grad_(True)
+        z_t64 = z_t0.double()
+        ref = -(torch.softmax(z_t64, -1) * torch.log_softmax(z_s64, -1)).sum(-1)
+        (g_ref,) = torch.autograd.grad(ref.sum(), z_s64)
+        assert torch.allclose(out.double(), ref, rtol=tol, atol=tol)
+        assert torch.allclose(g.double(), g_ref, rtol=tol, atol=tol)
+
+    torch.manual_seed(1)
+    z = (torch.randn(32, 7) * 2).to(torch.bfloat16)
+    _, g_std = grad(L.SOFT_LOSSES["standard"], z, z.clone())
+    _, g_fixed = grad(L.SOFT_LOSSES["fixed"], z, z.clone())
+    assert torch.count_nonzero(g_std).item() > 0
+    assert torch.count_nonzero(g_fixed).item() == 0

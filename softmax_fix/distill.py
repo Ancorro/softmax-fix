@@ -23,7 +23,7 @@ from .grokking import DTYPES, MLP, Config as GConfig, make_data
 class DistillConfig:
     p: int = 53
     hidden: int = 512
-    loss: str = "fixed"   # fixed | standard
+    loss: str = "fixed"   # fixed | standard | torch
     dtype: str = "fp32"
     steps: int = 2000
     lr: float = 2e-3
@@ -77,7 +77,7 @@ def run(cfg: DistillConfig, out_path=None, teacher=None):
     student = copy.deepcopy(teacher)
     dt = DTYPES[cfg.dtype]
     T = cfg.temperature
-    loss_fn = L.soft_target_cross_entropy if cfg.loss == "fixed" else L.standard_soft_target_cross_entropy
+    loss_fn = L.SOFT_LOSSES[cfg.loss]
     with torch.no_grad():
         zt_tr = forward_in(teacher, xtr, dt) / T
         zt_te64 = forward_in(teacher, xte, torch.float64) / T
